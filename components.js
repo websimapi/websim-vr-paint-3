@@ -108,22 +108,18 @@ AFRAME.registerComponent('paint-controls', {
     this.onMouseMove = this.onMouseMove.bind(this);
     this.onGripDown = this.onGripDown.bind(this);
     this.onGripUp = this.onGripUp.bind(this);
+    this.onControllerConnected = this.onControllerConnected.bind(this);
 
-    const rightHand = document.getElementById('right-hand');
-    const leftHand = document.getElementById('left-hand');
-    
-    // VR trigger events
-    rightHand.addEventListener('triggerdown', this.onTriggerDown);
-    rightHand.addEventListener('triggerup', this.onTriggerUp);
-    leftHand.addEventListener('triggerdown', this.onTriggerDown);
-    leftHand.addEventListener('triggerup', this.onTriggerUp);
-    
-    // VR grip events for additional controls
-    rightHand.addEventListener('gripdown', this.onGripDown);
-    rightHand.addEventListener('gripup', this.onGripUp);
-    leftHand.addEventListener('gripdown', this.onGripDown);
-    leftHand.addEventListener('gripup', this.onGripUp);
-    
+    // Wait for scene to load before setting up VR controls
+    this.el.sceneEl.addEventListener('loaded', () => {
+      this.setupVRControls();
+    });
+
+    // Also try to setup immediately in case scene is already loaded
+    if (this.el.sceneEl.hasLoaded) {
+      this.setupVRControls();
+    }
+
     const canvas = this.el.sceneEl.canvas;
     canvas.addEventListener('mousedown', this.onTriggerDown);
     canvas.addEventListener('mouseup', this.onTriggerUp);
@@ -132,6 +128,64 @@ AFRAME.registerComponent('paint-controls', {
     // Setup VR color palette
     const vrPalette = document.getElementById('vr-color-palette');
     vrPalette.setAttribute('vr-color-palette', '');
+  },
+
+  setupVRControls: function() {
+    const rightHand = document.getElementById('right-hand');
+    const leftHand = document.getElementById('left-hand');
+    
+    if (rightHand && leftHand) {
+      console.log('Setting up VR controls');
+      
+      // Remove existing listeners to prevent duplicates
+      rightHand.removeEventListener('triggerdown', this.onTriggerDown);
+      rightHand.removeEventListener('triggerup', this.onTriggerUp);
+      leftHand.removeEventListener('triggerdown', this.onTriggerDown);
+      leftHand.removeEventListener('triggerup', this.onTriggerUp);
+      
+      // Add VR trigger events
+      rightHand.addEventListener('triggerdown', this.onTriggerDown);
+      rightHand.addEventListener('triggerup', this.onTriggerUp);
+      leftHand.addEventListener('triggerdown', this.onTriggerDown);
+      leftHand.addEventListener('triggerup', this.onTriggerUp);
+      
+      // Add grip events
+      rightHand.addEventListener('gripdown', this.onGripDown);
+      rightHand.addEventListener('gripup', this.onGripUp);
+      leftHand.addEventListener('gripdown', this.onGripDown);
+      leftHand.addEventListener('gripup', this.onGripUp);
+      
+      // Add controller connected events
+      rightHand.addEventListener('controllerconnected', this.onControllerConnected);
+      leftHand.addEventListener('controllerconnected', this.onControllerConnected);
+      
+      // Add button events for additional controls
+      rightHand.addEventListener('abuttondown', (evt) => console.log('A button pressed'));
+      rightHand.addEventListener('bbuttondown', (evt) => console.log('B button pressed'));
+      leftHand.addEventListener('xbuttondown', (evt) => console.log('X button pressed'));
+      leftHand.addEventListener('ybuttondown', (evt) => console.log('Y button pressed'));
+      
+      // Make sure hands are visible
+      rightHand.setAttribute('visible', 'true');
+      leftHand.setAttribute('visible', 'true');
+      
+      console.log('VR controls setup complete');
+    } else {
+      console.warn('Hand controllers not found, retrying in 100ms');
+      setTimeout(() => this.setupVRControls(), 100);
+    }
+  },
+
+  onControllerConnected: function(evt) {
+    console.log('Controller connected:', evt.detail.name, 'on', evt.target.id);
+    // Make sure the controller is visible when connected
+    evt.target.setAttribute('visible', 'true');
+    
+    // Add visual feedback to show controller is active
+    const indicator = evt.target.querySelector('a-sphere');
+    if (indicator) {
+      indicator.setAttribute('animation__pulse', 'property: scale; to: 1.5 1.5 1.5; dur: 500; dir: alternate; loop: 2');
+    }
   },
 
   onGripDown: function(evt) {
@@ -186,8 +240,19 @@ AFRAME.registerComponent('paint-controls', {
   onTriggerDown: function (evt) {
     if (evt.button && evt.button !== 0) return; // Only left mouse button for desktop
     
+    console.log('Trigger down on:', evt.target.id || 'canvas');
+    
     // Determine which hand is painting
     const sourceElement = evt.target;
+    
+    // Visual feedback for VR controllers
+    if (sourceElement.id === 'right-hand' || sourceElement.id === 'left-hand') {
+      const indicator = sourceElement.querySelector('a-sphere');
+      if (indicator) {
+        indicator.setAttribute('color', '#00ff00');
+        indicator.setAttribute('animation__trigger', 'property: scale; to: 2 2 2; dur: 100');
+      }
+    }
     
     this.drawing = true;
     this.currentLineId = `line-${VRPaint.room.clientId}-${Date.now()}`;
@@ -209,14 +274,20 @@ AFRAME.registerComponent('paint-controls', {
     };
 
     VRPaint.room.updateRoomState({ lines: { [this.currentLineId]: newLine }});
-    
-    // Visual feedback in VR
-    if (this.el.sceneEl.is('vr-mode')) {
-        sourceElement.setAttribute('animation__paint', 'property: scale; to: 1.1 1.1 1.1; dur: 100; dir: alternate; loop: 2');
-    }
   },
 
-  onTriggerUp: function () {
+  onTriggerUp: function (evt) {
+    console.log('Trigger up on:', evt.target.id || 'canvas');
+    
+    // Reset visual feedback for VR controllers
+    if (evt.target.id === 'right-hand' || evt.target.id === 'left-hand') {
+      const indicator = evt.target.querySelector('a-sphere');
+      if (indicator) {
+        indicator.setAttribute('color', evt.target.id === 'right-hand' ? '#ff0000' : '#00ff00');
+        indicator.setAttribute('animation__trigger', 'property: scale; to: 1 1 1; dur: 100');
+      }
+    }
+    
     this.drawing = false;
     this.currentLineId = null;
   },

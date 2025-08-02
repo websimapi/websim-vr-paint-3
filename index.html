@@ -54,15 +54,19 @@
                   look-controls="pointerLockEnabled: true">
         </a-entity>
         <a-entity id="left-hand" 
+                  tracked-controls="hand: left; handModelStyle: lowPoly; color: #ffcccc"
                   oculus-touch-controls="hand: left; model: true"
-                  hand-tracking-controls
-                  hand-controls="hand: left; handModelStyle: lowPoly; color: #ffcccc"></a-entity>
+                  visible="true">
+            <a-sphere radius="0.02" color="#00ff00" opacity="0.8" position="0 0 -0.05"></a-sphere>
+        </a-entity>
         <a-entity id="right-hand" 
+                  tracked-controls="hand: right; handModelStyle: lowPoly; color: #ffcccc"
                   oculus-touch-controls="hand: right; model: true"
-                  hand-tracking-controls
-                  hand-controls="hand: right; handModelStyle: lowPoly; color: #ffcccc"
-                  raycaster="objects: .color-orb; far: 5"
-                  cursor="rayOrigin: entity"></a-entity>
+                  raycaster="objects: .color-orb; far: 10; showLine: true; lineColor: yellow; lineOpacity: 0.5"
+                  cursor="rayOrigin: entity"
+                  visible="true">
+            <a-sphere radius="0.02" color="#ff0000" opacity="0.8" position="0 0 -0.05"></a-sphere>
+        </a-entity>
     </a-entity>
 
     <!-- VR Color Palette -->
