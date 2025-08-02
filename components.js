@@ -54,9 +54,9 @@ AFRAME.registerComponent('paint-controls', {
     // For desktop
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
-    this.paintPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     this.intersection = new THREE.Vector3();
     this.camera = this.el.sceneEl.camera;
+    this.environment = document.getElementById('environment');
     
     // Bind event handlers
     this.onTriggerDown = this.onTriggerDown.bind(this);
@@ -85,16 +85,29 @@ AFRAME.registerComponent('paint-controls', {
       const rightHand = document.getElementById('right-hand');
       return rightHand.object3D;
     } else {
-      // Desktop: Raycast from camera through mouse position
-      this.paintPlane.setFromNormalAndCoplanarPoint(
-        this.camera.getWorldDirection(this.paintPlane.normal).negate(),
-        this.camera.position
-      );
+      // Desktop: Raycast from camera to the environment ground
       this.raycaster.setFromCamera(this.mouse, this.camera);
-      this.raycaster.ray.intersectPlane(this.paintPlane, this.intersection);
+      
+      const groundMesh = this.environment?.getObject3D('ground');
+      if (groundMesh) {
+          const intersects = this.raycaster.intersectObject(groundMesh);
+          if (intersects.length > 0) {
+              this.intersection.copy(intersects[0].point);
+          } else {
+              // Fallback if no intersection with ground: use a plane at y=0
+              const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+              this.raycaster.ray.intersectPlane(plane, this.intersection);
+          }
+      } else {
+          // Fallback if environment not ready: use a plane at y=0
+          const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+          this.raycaster.ray.intersectPlane(plane, this.intersection);
+      }
       
       const obj = new THREE.Object3D();
       obj.position.copy(this.intersection);
+      // Add a small offset so the line is drawn slightly above the ground
+      obj.position.y += 0.02;
       return obj;
     }
   },
@@ -200,4 +213,3 @@ AFRAME.registerComponent('draw-stroke', {
         }
     }
 });
-

@@ -3,6 +3,7 @@
 <head>
   <title>VR Paint</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://unpkg.com/aframe-environment-component@1.3.4/dist/aframe-environment-component.min.js"></script>
   <script>
     // Polyfill for generating UUIDs
     if (typeof crypto.randomUUID !== 'function') {
@@ -56,10 +57,9 @@
     </a-entity>
 
     <!-- Environment -->
-    <a-grid width="30" height="30" position="0 -0.01 0"></a-grid>
-    <a-sky color="#333"></a-sky>
-    <a-light type="ambient" color="#888"></a-light>
-    <a-light type="directional" position="-1 1 1" color="#FFF" intensity="0.6"></a-light>
+    <a-entity id="environment"
+        environment="preset: dream; ground: hills; groundTexture: walkernoise; groundColor: #252a34; groundColor2: #353c48; dressing: trees; dressingAmount: 80; dressingColor: #1a1f29; fog: 0.8; skyType: atmosphere; skyColor: #303540; sunPosition: 0 1 -1.5">
+    </a-entity>
     
     <!-- Container for networked entities -->
     <a-entity id="network-players"></a-entity>
