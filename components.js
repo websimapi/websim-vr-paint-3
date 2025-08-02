@@ -89,18 +89,18 @@ AFRAME.registerComponent('paint-controls', {
     this.drawing = false;
     this.currentLineId = null;
     this.lastPointTime = 0;
-    this.pointInterval = 50; // ms between points
-
-    // For desktop
+    this.pointInterval = 50;
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
     this.intersection = new THREE.Vector3();
     this.camera = this.el.sceneEl.camera;
     this.environment = document.getElementById('environment');
-    
-    // VR state
     this.rightHandPressed = false;
     this.leftHandPressed = false;
+
+    // New: Initialize axes for thumbstick movement
+    this.leftAxes = [0, 0];
+    this.rightAxes = [0, 0];
     
     // Bind event handlers
     this.onTriggerDown = this.onTriggerDown.bind(this);
@@ -110,70 +110,62 @@ AFRAME.registerComponent('paint-controls', {
     this.onGripUp = this.onGripUp.bind(this);
     this.onControllerConnected = this.onControllerConnected.bind(this);
 
-    // Wait for scene to load before setting up VR controls
-    this.el.sceneEl.addEventListener('loaded', () => {
-      this.setupVRControls();
-    });
-
-    // Also try to setup immediately in case scene is already loaded
-    if (this.el.sceneEl.hasLoaded) {
-      this.setupVRControls();
-    }
+    // Setup VR controls and inputs
+    this.el.sceneEl.addEventListener('loaded', () => this.setupVRControls());
+    if (this.el.sceneEl.hasLoaded) { this.setupVRControls(); }
 
     const canvas = this.el.sceneEl.canvas;
     canvas.addEventListener('mousedown', this.onTriggerDown);
     canvas.addEventListener('mouseup', this.onTriggerUp);
     canvas.addEventListener('mousemove', this.onMouseMove);
 
-    // Setup VR color palette
-    const vrPalette = document.getElementById('vr-color-palette');
-    vrPalette.setAttribute('vr-color-palette', '');
+    // Attach the VR color palette
+    document.getElementById('vr-color-palette').setAttribute('vr-color-palette', '');
   },
 
   setupVRControls: function() {
     const rightHand = document.getElementById('right-hand');
-    const leftHand = document.getElementById('left-hand');
-    
-    if (rightHand && leftHand) {
-      console.log('Setting up VR controls');
-      
-      // Remove existing listeners to prevent duplicates
-      rightHand.removeEventListener('triggerdown', this.onTriggerDown);
-      rightHand.removeEventListener('triggerup', this.onTriggerUp);
-      leftHand.removeEventListener('triggerdown', this.onTriggerDown);
-      leftHand.removeEventListener('triggerup', this.onTriggerUp);
-      
-      // Add VR trigger events
-      rightHand.addEventListener('triggerdown', this.onTriggerDown);
-      rightHand.addEventListener('triggerup', this.onTriggerUp);
-      leftHand.addEventListener('triggerdown', this.onTriggerDown);
-      leftHand.addEventListener('triggerup', this.onTriggerUp);
-      
-      // Add grip events
-      rightHand.addEventListener('gripdown', this.onGripDown);
-      rightHand.addEventListener('gripup', this.onGripUp);
-      leftHand.addEventListener('gripdown', this.onGripDown);
-      leftHand.addEventListener('gripup', this.onGripUp);
-      
-      // Add controller connected events
-      rightHand.addEventListener('controllerconnected', this.onControllerConnected);
-      leftHand.addEventListener('controllerconnected', this.onControllerConnected);
-      
-      // Add button events for additional controls
-      rightHand.addEventListener('abuttondown', (evt) => console.log('A button pressed'));
-      rightHand.addEventListener('bbuttondown', (evt) => console.log('B button pressed'));
-      leftHand.addEventListener('xbuttondown', (evt) => console.log('X button pressed'));
-      leftHand.addEventListener('ybuttondown', (evt) => console.log('Y button pressed'));
-      
-      // Make sure hands are visible
-      rightHand.setAttribute('visible', 'true');
-      leftHand.setAttribute('visible', 'true');
-      
-      console.log('VR controls setup complete');
-    } else {
-      console.warn('Hand controllers not found, retrying in 100ms');
+    const leftHand  = document.getElementById('left-hand');
+    if (!(rightHand && leftHand)) {
       setTimeout(() => this.setupVRControls(), 100);
+      return;
     }
+
+    console.log('Setting up VR controls');
+    
+    // Remove existing listeners to prevent duplicates
+    rightHand.removeEventListener('triggerdown', this.onTriggerDown);
+    rightHand.removeEventListener('triggerup', this.onTriggerUp);
+    leftHand.removeEventListener('triggerdown', this.onTriggerDown);
+    leftHand.removeEventListener('triggerup', this.onTriggerUp);
+    
+    // Add VR trigger events
+    rightHand.addEventListener('triggerdown', this.onTriggerDown);
+    rightHand.addEventListener('triggerup', this.onTriggerUp);
+    leftHand.addEventListener('triggerdown', this.onTriggerDown);
+    leftHand.addEventListener('triggerup', this.onTriggerUp);
+    
+    // Add grip events
+    rightHand.addEventListener('gripdown', this.onGripDown);
+    rightHand.addEventListener('gripup', this.onGripUp);
+    leftHand.addEventListener('gripdown', this.onGripDown);
+    leftHand.addEventListener('gripup', this.onGripUp);
+    
+    // Add controller connected events
+    rightHand.addEventListener('controllerconnected', this.onControllerConnected);
+    leftHand.addEventListener('controllerconnected', this.onControllerConnected);
+    
+    // Add button events for additional controls
+    rightHand.addEventListener('abuttondown', (evt) => console.log('A button pressed'));
+    rightHand.addEventListener('bbuttondown', (evt) => console.log('B button pressed'));
+    leftHand.addEventListener('xbuttondown', (evt) => console.log('X button pressed'));
+    leftHand.addEventListener('ybuttondown', (evt) => console.log('Y button pressed'));
+    
+    // Make sure hands are visible
+    rightHand.setAttribute('visible', 'true');
+    leftHand.setAttribute('visible', 'true');
+    
+    console.log('VR controls setup complete');
   },
 
   onControllerConnected: function(evt) {
@@ -292,7 +284,7 @@ AFRAME.registerComponent('paint-controls', {
     this.currentLineId = null;
   },
   
-  tick: function (time) {
+  tick: function(time, deltaTime) {
     if (!this.drawing || !this.currentLineId) return;
     if (time - this.lastPointTime < this.pointInterval) return;
     this.lastPointTime = time;
@@ -313,6 +305,27 @@ AFRAME.registerComponent('paint-controls', {
         const pointIndex = Object.keys(currentLine.points).length;
         const updatedPoints = { ...currentLine.points, [pointIndex]: newPoint };
         VRPaint.room.updateRoomState({ lines: { [this.currentLineId]: { points: updatedPoints } }});
+    }
+
+    // VR joystick-based locomotion & turning
+    if (this.el.sceneEl.is('vr-mode')) {
+      const dt = deltaTime / 1000;
+      const moveSpeed = 1.5, rotateSpeed = 1.5;
+      const [lx, ly] = this.leftAxes;
+      const [rx]     = this.rightAxes;
+      if (lx || ly) {
+        const forward = new THREE.Vector3(0,0,-1)
+          .applyQuaternion(this.el.object3D.quaternion)
+          .multiplyScalar( ly * moveSpeed * dt );
+        this.el.object3D.position.add(forward);
+        const strafe = new THREE.Vector3(1,0,0)
+          .applyQuaternion(this.el.object3D.quaternion)
+          .multiplyScalar( lx * moveSpeed * dt );
+        this.el.object3D.position.add(strafe);
+      }
+      if (rx) {
+        this.el.object3D.rotation.y -= rx * rotateSpeed * dt;
+      }
     }
   }
 });
