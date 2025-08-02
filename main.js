@@ -29,6 +29,16 @@ colorPalette.addEventListener('click', (e) => {
 });
 selectSwatch(document.querySelector('.color-swatch[data-color="#FFFFFF"]'));
 
+// Add keyboard shortcuts for VR testing
+document.addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '9') {
+        const index = parseInt(e.key) - 1;
+        const swatch = swatches[index];
+        if (swatch) {
+            selectSwatch(swatch);
+        }
+    }
+});
 
 // --- Multiplayer Logic ---
 function getLocalPlayerTransforms() {
@@ -154,4 +164,3 @@ window.VRPaint = {
     room,
     localPlayerState,
 };
-

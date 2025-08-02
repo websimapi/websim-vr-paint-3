@@ -53,8 +53,23 @@
                   position="0 1.6 0" 
                   look-controls="pointerLockEnabled: true">
         </a-entity>
-        <a-entity id="left-hand" oculus-touch-controls="hand: left"></a-entity>
-        <a-entity id="right-hand" oculus-touch-controls="hand: right"></a-entity>
+        <a-entity id="left-hand" 
+                  oculus-touch-controls="hand: left; model: true"
+                  hand-tracking-controls
+                  hand-controls="hand: left; handModelStyle: lowPoly; color: #ffcccc"></a-entity>
+        <a-entity id="right-hand" 
+                  oculus-touch-controls="hand: right; model: true"
+                  hand-tracking-controls
+                  hand-controls="hand: right; handModelStyle: lowPoly; color: #ffcccc"
+                  raycaster="objects: .color-orb; far: 5"
+                  cursor="rayOrigin: entity"></a-entity>
+    </a-entity>
+
+    <!-- VR Color Palette -->
+    <a-entity id="vr-color-palette" position="0 1.2 -2">
+        <a-box position="0 0 0" width="3" height="0.5" depth="0.1" color="#333" opacity="0.8"></a-box>
+        <a-text value="Color Palette" position="0 0.3 0.06" align="center" color="#fff"></a-text>
+        <!-- Color orbs will be dynamically created -->
     </a-entity>
 
     <!-- Environment -->

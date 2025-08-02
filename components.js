@@ -43,7 +43,47 @@ AFRAME.registerComponent('player-avatar', {
 });
 
 
-// --- Paint Controls Component ---
+// --- VR Color Palette Component ---
+AFRAME.registerComponent('vr-color-palette', {
+    init: function () {
+        const colors = [
+            '#EF5350', '#EC407A', '#AB47BC', '#7E57C2', '#5C6BC0', '#42A5F5',
+            '#29B6F6', '#26C6DA', '#26A69A', '#66BB6A', '#9CCC65', '#FFEE58',
+            '#FFA726', '#FF7043', '#FFFFFF', '#000000'
+        ];
+
+        colors.forEach((color, index) => {
+            const orb = document.createElement('a-sphere');
+            const x = (index % 8) * 0.35 - 1.225; // 8 colors per row
+            const y = Math.floor(index / 8) * -0.2; // Second row for remaining colors
+            
+            orb.setAttribute('position', `${x} ${y} 0.1`);
+            orb.setAttribute('radius', '0.08');
+            orb.setAttribute('color', color);
+            orb.setAttribute('class', 'color-orb');
+            orb.setAttribute('data-color', color);
+            orb.setAttribute('animation__hover', 'property: scale; to: 1.2 1.2 1.2; startEvents: mouseenter; dur: 200');
+            orb.setAttribute('animation__leave', 'property: scale; to: 1 1 1; startEvents: mouseleave; dur: 200');
+            
+            // Add click handler for VR
+            orb.addEventListener('click', () => {
+                VRPaint.localPlayerState.selectedColor = color;
+                VRPaint.room.updatePresence({ color: color });
+                
+                // Visual feedback - make selected orb glow
+                document.querySelectorAll('.color-orb').forEach(o => {
+                    o.removeAttribute('animation__glow');
+                });
+                orb.setAttribute('animation__glow', 'property: components.material.material.emissive; to: #444; dur: 100; dir: alternate; loop: 3');
+            });
+            
+            this.el.appendChild(orb);
+        });
+    }
+});
+
+
+// --- Enhanced Paint Controls Component ---
 AFRAME.registerComponent('paint-controls', {
   init: function () {
     this.drawing = false;
@@ -58,19 +98,49 @@ AFRAME.registerComponent('paint-controls', {
     this.camera = this.el.sceneEl.camera;
     this.environment = document.getElementById('environment');
     
+    // VR state
+    this.rightHandPressed = false;
+    this.leftHandPressed = false;
+    
     // Bind event handlers
     this.onTriggerDown = this.onTriggerDown.bind(this);
     this.onTriggerUp = this.onTriggerUp.bind(this);
     this.onMouseMove = this.onMouseMove.bind(this);
+    this.onGripDown = this.onGripDown.bind(this);
+    this.onGripUp = this.onGripUp.bind(this);
 
     const rightHand = document.getElementById('right-hand');
+    const leftHand = document.getElementById('left-hand');
+    
+    // VR trigger events
     rightHand.addEventListener('triggerdown', this.onTriggerDown);
     rightHand.addEventListener('triggerup', this.onTriggerUp);
+    leftHand.addEventListener('triggerdown', this.onTriggerDown);
+    leftHand.addEventListener('triggerup', this.onTriggerUp);
+    
+    // VR grip events for additional controls
+    rightHand.addEventListener('gripdown', this.onGripDown);
+    rightHand.addEventListener('gripup', this.onGripUp);
+    leftHand.addEventListener('gripdown', this.onGripDown);
+    leftHand.addEventListener('gripup', this.onGripUp);
     
     const canvas = this.el.sceneEl.canvas;
     canvas.addEventListener('mousedown', this.onTriggerDown);
     canvas.addEventListener('mouseup', this.onTriggerUp);
     canvas.addEventListener('mousemove', this.onMouseMove);
+
+    // Setup VR color palette
+    const vrPalette = document.getElementById('vr-color-palette');
+    vrPalette.setAttribute('vr-color-palette', '');
+  },
+
+  onGripDown: function(evt) {
+    // Grip can be used for additional features like changing brush size
+    console.log('Grip pressed on', evt.target.id);
+  },
+
+  onGripUp: function(evt) {
+    console.log('Grip released on', evt.target.id);
   },
 
   onMouseMove: function(evt) {
@@ -80,10 +150,11 @@ AFRAME.registerComponent('paint-controls', {
       }
   },
 
-  getPaintSourceTransform: function() {
+  getPaintSourceTransform: function(sourceElement) {
     if (this.el.sceneEl.is('vr-mode')) {
-      const rightHand = document.getElementById('right-hand');
-      return rightHand.object3D;
+      // Use the specific hand that triggered the event, or default to right hand
+      const hand = sourceElement || document.getElementById('right-hand');
+      return hand.object3D;
     } else {
       // Desktop: Raycast from camera to the environment ground
       this.raycaster.setFromCamera(this.mouse, this.camera);
@@ -113,11 +184,15 @@ AFRAME.registerComponent('paint-controls', {
   },
 
   onTriggerDown: function (evt) {
-    if (evt.button && evt.button !== 0) return; // Only left mouse button
+    if (evt.button && evt.button !== 0) return; // Only left mouse button for desktop
+    
+    // Determine which hand is painting
+    const sourceElement = evt.target;
+    
     this.drawing = true;
     this.currentLineId = `line-${VRPaint.room.clientId}-${Date.now()}`;
     
-    const transform = this.getPaintSourceTransform();
+    const transform = this.getPaintSourceTransform(sourceElement);
     if (!transform) return;
 
     const newPoint = {
@@ -134,6 +209,11 @@ AFRAME.registerComponent('paint-controls', {
     };
 
     VRPaint.room.updateRoomState({ lines: { [this.currentLineId]: newLine }});
+    
+    // Visual feedback in VR
+    if (this.el.sceneEl.is('vr-mode')) {
+        sourceElement.setAttribute('animation__paint', 'property: scale; to: 1.1 1.1 1.1; dur: 100; dir: alternate; loop: 2');
+    }
   },
 
   onTriggerUp: function () {
