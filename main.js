@@ -29,16 +29,6 @@ colorPalette.addEventListener('click', (e) => {
 });
 selectSwatch(document.querySelector('.color-swatch[data-color="#FFFFFF"]'));
 
-// Add keyboard shortcuts for VR testing
-document.addEventListener('keydown', (e) => {
-    if (e.key >= '1' && e.key <= '9') {
-        const index = parseInt(e.key) - 1;
-        const swatch = swatches[index];
-        if (swatch) {
-            selectSwatch(swatch);
-        }
-    }
-});
 
 // --- Multiplayer Logic ---
 function getLocalPlayerTransforms() {
@@ -51,7 +41,6 @@ function getLocalPlayerTransforms() {
         return {
             pos: el.object3D.position.toArray(),
             rot: el.object3D.quaternion.toArray(),
-            visible: el.getAttribute('visible') !== false
         };
     };
 
@@ -61,6 +50,7 @@ function getLocalPlayerTransforms() {
         rightHand: getTransform(rightHand),
     };
 }
+
 
 function updatePlayerAvatar(clientId, presence) {
     let playerEl = document.getElementById(clientId);
@@ -151,19 +141,6 @@ async function main() {
 
   // Start game loop
   sceneEl.addEventListener('loaded', () => {
-    console.log('Scene loaded, starting game loop');
-    
-    // Add VR mode detection
-    sceneEl.addEventListener('enter-vr', () => {
-      console.log('Entered VR mode');
-      document.body.classList.add('vr-mode');
-    });
-    
-    sceneEl.addEventListener('exit-vr', () => {
-      console.log('Exited VR mode');
-      document.body.classList.remove('vr-mode');
-    });
-    
     setInterval(() => {
         room.updatePresence(getLocalPlayerTransforms());
     }, 100 / 3); // 30fps
@@ -177,3 +154,4 @@ window.VRPaint = {
     room,
     localPlayerState,
 };
+

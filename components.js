@@ -43,150 +43,39 @@ AFRAME.registerComponent('player-avatar', {
 });
 
 
-// --- VR Color Palette Component ---
-AFRAME.registerComponent('vr-color-palette', {
-    init: function () {
-        const colors = [
-            '#EF5350', '#EC407A', '#AB47BC', '#7E57C2', '#5C6BC0', '#42A5F5',
-            '#29B6F6', '#26C6DA', '#26A69A', '#66BB6A', '#9CCC65', '#FFEE58',
-            '#FFA726', '#FF7043', '#FFFFFF', '#000000'
-        ];
-
-        colors.forEach((color, index) => {
-            const orb = document.createElement('a-sphere');
-            const x = (index % 8) * 0.35 - 1.225; // 8 colors per row
-            const y = Math.floor(index / 8) * -0.2; // Second row for remaining colors
-            
-            orb.setAttribute('position', `${x} ${y} 0.1`);
-            orb.setAttribute('radius', '0.08');
-            orb.setAttribute('color', color);
-            orb.setAttribute('class', 'color-orb');
-            orb.setAttribute('data-color', color);
-            orb.setAttribute('animation__hover', 'property: scale; to: 1.2 1.2 1.2; startEvents: mouseenter; dur: 200');
-            orb.setAttribute('animation__leave', 'property: scale; to: 1 1 1; startEvents: mouseleave; dur: 200');
-            
-            // Add click handler for VR
-            orb.addEventListener('click', () => {
-                VRPaint.localPlayerState.selectedColor = color;
-                VRPaint.room.updatePresence({ color: color });
-                
-                // Visual feedback - make selected orb glow
-                document.querySelectorAll('.color-orb').forEach(o => {
-                    o.removeAttribute('animation__glow');
-                });
-                orb.setAttribute('animation__glow', 'property: components.material.material.emissive; to: #444; dur: 100; dir: alternate; loop: 3');
-            });
-            
-            this.el.appendChild(orb);
-        });
-    }
-});
-
-
-// --- Enhanced Paint Controls Component ---
+// --- Paint Controls Component ---
 AFRAME.registerComponent('paint-controls', {
   init: function () {
     this.drawing = false;
     this.currentLineId = null;
     this.lastPointTime = 0;
-    this.pointInterval = 50;
+    this.pointInterval = 50; // ms between points
+
+    // For desktop
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
     this.intersection = new THREE.Vector3();
     this.camera = this.el.sceneEl.camera;
     this.environment = document.getElementById('environment');
-    this.rightHandPressed = false;
-    this.leftHandPressed = false;
-
-    // New: Initialize axes for thumbstick movement
-    this.leftAxes = [0, 0];
-    this.rightAxes = [0, 0];
     
     // Bind event handlers
     this.onTriggerDown = this.onTriggerDown.bind(this);
     this.onTriggerUp = this.onTriggerUp.bind(this);
     this.onMouseMove = this.onMouseMove.bind(this);
-    this.onGripDown = this.onGripDown.bind(this);
-    this.onGripUp = this.onGripUp.bind(this);
-    this.onControllerConnected = this.onControllerConnected.bind(this);
 
-    // Setup VR controls and inputs
-    this.el.sceneEl.addEventListener('loaded', () => this.setupVRControls());
-    if (this.el.sceneEl.hasLoaded) { this.setupVRControls(); }
+    const rightHand = document.getElementById('right-hand');
+    // For controllers
+    rightHand.addEventListener('triggerdown', this.onTriggerDown);
+    rightHand.addEventListener('triggerup', this.onTriggerUp);
+    
+    // For hand tracking
+    rightHand.addEventListener('pinchstarted', this.onTriggerDown);
+    rightHand.addEventListener('pinchended', this.onTriggerUp);
 
     const canvas = this.el.sceneEl.canvas;
     canvas.addEventListener('mousedown', this.onTriggerDown);
     canvas.addEventListener('mouseup', this.onTriggerUp);
     canvas.addEventListener('mousemove', this.onMouseMove);
-
-    // Attach the VR color palette
-    document.getElementById('vr-color-palette').setAttribute('vr-color-palette', '');
-  },
-
-  setupVRControls: function() {
-    const rightHand = document.getElementById('right-hand');
-    const leftHand  = document.getElementById('left-hand');
-    if (!(rightHand && leftHand)) {
-      setTimeout(() => this.setupVRControls(), 100);
-      return;
-    }
-
-    console.log('Setting up VR controls');
-    
-    // Remove existing listeners to prevent duplicates
-    rightHand.removeEventListener('triggerdown', this.onTriggerDown);
-    rightHand.removeEventListener('triggerup', this.onTriggerUp);
-    leftHand.removeEventListener('triggerdown', this.onTriggerDown);
-    leftHand.removeEventListener('triggerup', this.onTriggerUp);
-    
-    // Add VR trigger events
-    rightHand.addEventListener('triggerdown', this.onTriggerDown);
-    rightHand.addEventListener('triggerup', this.onTriggerUp);
-    leftHand.addEventListener('triggerdown', this.onTriggerDown);
-    leftHand.addEventListener('triggerup', this.onTriggerUp);
-    
-    // Add grip events
-    rightHand.addEventListener('gripdown', this.onGripDown);
-    rightHand.addEventListener('gripup', this.onGripUp);
-    leftHand.addEventListener('gripdown', this.onGripDown);
-    leftHand.addEventListener('gripup', this.onGripUp);
-    
-    // Add controller connected events
-    rightHand.addEventListener('controllerconnected', this.onControllerConnected);
-    leftHand.addEventListener('controllerconnected', this.onControllerConnected);
-    
-    // Add button events for additional controls
-    rightHand.addEventListener('abuttondown', (evt) => console.log('A button pressed'));
-    rightHand.addEventListener('bbuttondown', (evt) => console.log('B button pressed'));
-    leftHand.addEventListener('xbuttondown', (evt) => console.log('X button pressed'));
-    leftHand.addEventListener('ybuttondown', (evt) => console.log('Y button pressed'));
-    
-    // Make sure hands are visible
-    rightHand.setAttribute('visible', 'true');
-    leftHand.setAttribute('visible', 'true');
-    
-    console.log('VR controls setup complete');
-  },
-
-  onControllerConnected: function(evt) {
-    console.log('Controller connected:', evt.detail.name, 'on', evt.target.id);
-    // Make sure the controller is visible when connected
-    evt.target.setAttribute('visible', 'true');
-    
-    // Add visual feedback to show controller is active
-    const indicator = evt.target.querySelector('a-sphere');
-    if (indicator) {
-      indicator.setAttribute('animation__pulse', 'property: scale; to: 1.5 1.5 1.5; dur: 500; dir: alternate; loop: 2');
-    }
-  },
-
-  onGripDown: function(evt) {
-    // Grip can be used for additional features like changing brush size
-    console.log('Grip pressed on', evt.target.id);
-  },
-
-  onGripUp: function(evt) {
-    console.log('Grip released on', evt.target.id);
   },
 
   onMouseMove: function(evt) {
@@ -196,11 +85,20 @@ AFRAME.registerComponent('paint-controls', {
       }
   },
 
-  getPaintSourceTransform: function(sourceElement) {
+  getPaintSourceTransform: function() {
     if (this.el.sceneEl.is('vr-mode')) {
-      // Use the specific hand that triggered the event, or default to right hand
-      const hand = sourceElement || document.getElementById('right-hand');
-      return hand.object3D;
+      const rightHand = document.getElementById('right-hand');
+      
+      // For hand tracking, use the index finger tip for a more natural feel.
+      // A-Frame automatically adds joint entities as children of the hand entity.
+      const indexTip = document.querySelector('#right-hand-index-finger-tip');
+      
+      if (indexTip && indexTip.object3D.visible) {
+        return indexTip.object3D;
+      }
+      
+      // Fallback to the hand/controller position.
+      return rightHand.object3D;
     } else {
       // Desktop: Raycast from camera to the environment ground
       this.raycaster.setFromCamera(this.mouse, this.camera);
@@ -230,26 +128,11 @@ AFRAME.registerComponent('paint-controls', {
   },
 
   onTriggerDown: function (evt) {
-    if (evt.button && evt.button !== 0) return; // Only left mouse button for desktop
-    
-    console.log('Trigger down on:', evt.target.id || 'canvas');
-    
-    // Determine which hand is painting
-    const sourceElement = evt.target;
-    
-    // Visual feedback for VR controllers
-    if (sourceElement.id === 'right-hand' || sourceElement.id === 'left-hand') {
-      const indicator = sourceElement.querySelector('a-sphere');
-      if (indicator) {
-        indicator.setAttribute('color', '#00ff00');
-        indicator.setAttribute('animation__trigger', 'property: scale; to: 2 2 2; dur: 100');
-      }
-    }
-    
+    if (evt.button && evt.button !== 0) return; // Only left mouse button
     this.drawing = true;
     this.currentLineId = `line-${VRPaint.room.clientId}-${Date.now()}`;
     
-    const transform = this.getPaintSourceTransform(sourceElement);
+    const transform = this.getPaintSourceTransform();
     if (!transform) return;
 
     const newPoint = {
@@ -268,23 +151,12 @@ AFRAME.registerComponent('paint-controls', {
     VRPaint.room.updateRoomState({ lines: { [this.currentLineId]: newLine }});
   },
 
-  onTriggerUp: function (evt) {
-    console.log('Trigger up on:', evt.target.id || 'canvas');
-    
-    // Reset visual feedback for VR controllers
-    if (evt.target.id === 'right-hand' || evt.target.id === 'left-hand') {
-      const indicator = evt.target.querySelector('a-sphere');
-      if (indicator) {
-        indicator.setAttribute('color', evt.target.id === 'right-hand' ? '#ff0000' : '#00ff00');
-        indicator.setAttribute('animation__trigger', 'property: scale; to: 1 1 1; dur: 100');
-      }
-    }
-    
+  onTriggerUp: function () {
     this.drawing = false;
     this.currentLineId = null;
   },
   
-  tick: function(time, deltaTime) {
+  tick: function (time) {
     if (!this.drawing || !this.currentLineId) return;
     if (time - this.lastPointTime < this.pointInterval) return;
     this.lastPointTime = time;
@@ -298,34 +170,11 @@ AFRAME.registerComponent('paint-controls', {
       z: transform.position.z,
     };
     
-    // Instead of using deep-level updates which can be complex,
-    // we'll send the whole points object. `websim` is optimized for this.
     const currentLine = VRPaint.room.roomState.lines?.[this.currentLineId];
     if (currentLine) {
         const pointIndex = Object.keys(currentLine.points).length;
-        const updatedPoints = { ...currentLine.points, [pointIndex]: newPoint };
-        VRPaint.room.updateRoomState({ lines: { [this.currentLineId]: { points: updatedPoints } }});
-    }
-
-    // VR joystick-based locomotion & turning
-    if (this.el.sceneEl.is('vr-mode')) {
-      const dt = deltaTime / 1000;
-      const moveSpeed = 1.5, rotateSpeed = 1.5;
-      const [lx, ly] = this.leftAxes;
-      const [rx]     = this.rightAxes;
-      if (lx || ly) {
-        const forward = new THREE.Vector3(0,0,-1)
-          .applyQuaternion(this.el.object3D.quaternion)
-          .multiplyScalar( ly * moveSpeed * dt );
-        this.el.object3D.position.add(forward);
-        const strafe = new THREE.Vector3(1,0,0)
-          .applyQuaternion(this.el.object3D.quaternion)
-          .multiplyScalar( lx * moveSpeed * dt );
-        this.el.object3D.position.add(strafe);
-      }
-      if (rx) {
-        this.el.object3D.rotation.y -= rx * rotateSpeed * dt;
-      }
+        const updatePath = `lines.${this.currentLineId}.points.${pointIndex}`;
+        VRPaint.room.updateRoomState({ [updatePath]: newPoint });
     }
   }
 });
@@ -338,31 +187,44 @@ AFRAME.registerComponent('draw-stroke', {
     },
     
     init: function () {
-        this.pathString = '';
+        this.line = null;
+        this.points = [];
     },
 
     update: function () {
         const data = this.data.lineData;
         if (!data || !data.points) return;
         
-        const points = Object.values(data.points);
-        if (points.length < 2) return;
+        const newPoints = Object.values(data.points).map(p => new THREE.Vector3(p.x, p.y, p.z));
 
-        // Convert points array to a space-separated string for meshline
-        const newPathString = points.map(p => `${p.x} ${p.y} ${p.z}`).join(', ');
+        // Only update if points have changed
+        if (newPoints.length === this.points.length) return;
+        this.points = newPoints;
+        
+        if (this.points.length < 2) return;
 
-        // Only update the attribute if the path has actually changed
-        if (newPathString !== this.pathString) {
-            this.pathString = newPathString;
-            this.el.setAttribute('meshline', {
-                path: this.pathString,
-                color: data.color || '#FFF',
-                lineWidth: (data.brushSize || 0.01) * 20, // meshline lineWidth is different from tube radius
-            });
+        const curve = new THREE.CatmullRomCurve3(this.points, false, 'catmullrom', 0.1);
+        const geometry = new THREE.TubeGeometry(curve, this.points.length * 4, data.brushSize || 0.01, 8, false);
+        const material = new THREE.MeshStandardMaterial({
+            color: data.color || '#FFF',
+            roughness: 0.7,
+            metalness: 0.1,
+        });
+
+        if (!this.line) {
+            this.line = new THREE.Mesh(geometry, material);
+            this.el.setObject3D('mesh', this.line);
+        } else {
+            this.line.geometry.dispose();
+            this.line.geometry = geometry;
+            this.line.material.color.set(data.color || '#FFF');
         }
     },
     
     remove: function() {
-       // No need to dispose geometry/material, A-Frame and meshline handle it.
+        if (this.line) {
+            this.line.geometry.dispose();
+            this.line.material.dispose();
+        }
     }
 });

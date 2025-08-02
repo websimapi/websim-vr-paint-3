@@ -3,11 +3,6 @@ body {
   overflow: hidden; /* Hide scrollbars */
 }
 
-/* Hide 2D UI in VR mode */
-body.vr-mode #ui {
-  display: none;
-}
-
 #ui {
   position: fixed;
   bottom: 20px;
@@ -46,7 +41,3 @@ body.vr-mode #ui {
   transform: scale(1.2);
 }
 
-/* Ensure VR elements are visible */
-.color-orb {
-  cursor: pointer;
-}
