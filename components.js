@@ -155,11 +155,13 @@ AFRAME.registerComponent('paint-controls', {
       z: transform.position.z,
     };
     
+    // Instead of using deep-level updates which can be complex,
+    // we'll send the whole points object. `websim` is optimized for this.
     const currentLine = VRPaint.room.roomState.lines?.[this.currentLineId];
     if (currentLine) {
         const pointIndex = Object.keys(currentLine.points).length;
-        const updatePath = `lines.${this.currentLineId}.points.${pointIndex}`;
-        VRPaint.room.updateRoomState({ [updatePath]: newPoint });
+        const updatedPoints = { ...currentLine.points, [pointIndex]: newPoint };
+        VRPaint.room.updateRoomState({ lines: { [this.currentLineId]: { points: updatedPoints } }});
     }
   }
 });
@@ -172,44 +174,31 @@ AFRAME.registerComponent('draw-stroke', {
     },
     
     init: function () {
-        this.line = null;
-        this.points = [];
+        this.pathString = '';
     },
 
     update: function () {
         const data = this.data.lineData;
         if (!data || !data.points) return;
         
-        const newPoints = Object.values(data.points).map(p => new THREE.Vector3(p.x, p.y, p.z));
+        const points = Object.values(data.points);
+        if (points.length < 2) return;
 
-        // Only update if points have changed
-        if (newPoints.length === this.points.length) return;
-        this.points = newPoints;
-        
-        if (this.points.length < 2) return;
+        // Convert points array to a space-separated string for meshline
+        const newPathString = points.map(p => `${p.x} ${p.y} ${p.z}`).join(', ');
 
-        const curve = new THREE.CatmullRomCurve3(this.points, false, 'catmullrom', 0.1);
-        const geometry = new THREE.TubeGeometry(curve, this.points.length * 4, data.brushSize || 0.01, 8, false);
-        const material = new THREE.MeshStandardMaterial({
-            color: data.color || '#FFF',
-            roughness: 0.7,
-            metalness: 0.1,
-        });
-
-        if (!this.line) {
-            this.line = new THREE.Mesh(geometry, material);
-            this.el.setObject3D('mesh', this.line);
-        } else {
-            this.line.geometry.dispose();
-            this.line.geometry = geometry;
-            this.line.material.color.set(data.color || '#FFF');
+        // Only update the attribute if the path has actually changed
+        if (newPathString !== this.pathString) {
+            this.pathString = newPathString;
+            this.el.setAttribute('meshline', {
+                path: this.pathString,
+                color: data.color || '#FFF',
+                lineWidth: (data.brushSize || 0.01) * 20, // meshline lineWidth is different from tube radius
+            });
         }
     },
     
     remove: function() {
-        if (this.line) {
-            this.line.geometry.dispose();
-            this.line.material.dispose();
-        }
+       // No need to dispose geometry/material, A-Frame and meshline handle it.
     }
 });

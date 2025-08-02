@@ -4,6 +4,7 @@
   <title>VR Paint</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://unpkg.com/aframe-environment-component@1.3.4/dist/aframe-environment-component.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-meshline-component@0.3.0/dist/aframe-meshline-component.min.js"></script>
   <script>
     // Polyfill for generating UUIDs
     if (typeof crypto.randomUUID !== 'function') {
@@ -52,8 +53,8 @@
                   position="0 1.6 0" 
                   look-controls="pointerLockEnabled: true">
         </a-entity>
-        <a-entity id="left-hand" class="hand" hand-controls="hand: left; handModelStyle: lowPoly; color: #ffcccc"></a-entity>
-        <a-entity id="right-hand" class="hand" hand-controls="hand: right; handModelStyle: lowPoly; color: #ffcccc"></a-entity>
+        <a-entity id="left-hand" oculus-touch-controls="hand: left"></a-entity>
+        <a-entity id="right-hand" oculus-touch-controls="hand: right"></a-entity>
     </a-entity>
 
     <!-- Environment -->
