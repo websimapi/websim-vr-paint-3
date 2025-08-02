@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>VR Paint</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script>
+    // Polyfill for generating UUIDs
+    if (typeof crypto.randomUUID !== 'function') {
+      crypto.randomUUID = function() {
+        return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
+          (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
+        );
+      };
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="ui">
+    <div id="color-palette">
+      <div class="color-swatch" style="background-color: #EF5350;" data-color="#EF5350"></div>
+      <div class="color-swatch" style="background-color: #EC407A;" data-color="#EC407A"></div>
+      <div class="color-swatch" style="background-color: #AB47BC;" data-color="#AB47BC"></div>
+      <div class="color-swatch" style="background-color: #7E57C2;" data-color="#7E57C2"></div>
+      <div class="color-swatch" style="background-color: #5C6BC0;" data-color="#5C6BC0"></div>
+      <div class="color-swatch" style="background-color: #42A5F5;" data-color="#42A5F5"></div>
+      <div class="color-swatch" style="background-color: #29B6F6;" data-color="#29B6F6"></div>
+      <div class="color-swatch" style="background-color: #26C6DA;" data-color="#26C6DA"></div>
+      <div class="color-swatch" style="background-color: #26A69A;" data-color="#26A69A"></div>
+      <div class="color-swatch" style="background-color: #66BB6A;" data-color="#66BB6A"></div>
+      <div class="color-swatch" style="background-color: #9CCC65;" data-color="#9CCC65"></div>
+      <div class="color-swatch" style="background-color: #FFEE58;" data-color="#FFEE58"></div>
+      <div class="color-swatch" style="background-color: #FFA726;" data-color="#FFA726"></div>
+      <div class="color-swatch" style="background-color: #FF7043;" data-color="#FF7043"></div>
+      <div class="color-swatch" style="background-color: #FFFFFF;" data-color="#FFFFFF"></div>
+      <div class="color-swatch" style="background-color: #000000;" data-color="#000000"></div>
+    </div>
+  </div>
+
+  <a-scene id="scene" background="color: #222" renderer="colorManagement: true">
+    <a-assets>
+        <script id="main-script" src="main.js"></script>
+        <script id="components-script" src="components.js"></script>
+    </a-assets>
+    
+    <!-- Player -->
+    <a-entity id="player-rig"
+              movement-controls="controls: keyboard, vr"
+              paint-controls>
+        <a-entity id="player-head" 
+                  camera 
+                  position="0 1.6 0" 
+                  look-controls="pointerLockEnabled: true">
+        </a-entity>
+        <a-entity id="left-hand" class="hand" hand-controls="hand: left; handModelStyle: lowPoly; color: #ffcccc"></a-entity>
+        <a-entity id="right-hand" class="hand" hand-controls="hand: right; handModelStyle: lowPoly; color: #ffcccc"></a-entity>
+    </a-entity>
+
+    <!-- Environment -->
+    <a-grid width="30" height="30" position="0 -0.01 0"></a-grid>
+    <a-sky color="#333"></a-sky>
+    <a-light type="ambient" color="#888"></a-light>
+    <a-light type="directional" position="-1 1 1" color="#FFF" intensity="0.6"></a-light>
+    
+    <!-- Container for networked entities -->
+    <a-entity id="network-players"></a-entity>
+    <a-entity id="paint-container"></a-entity>
+  </a-scene>
+
+  <script type="module" src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
